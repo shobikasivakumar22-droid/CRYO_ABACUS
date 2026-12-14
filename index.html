@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CRYO ABACUS – FROZEN DIMENSION: A browser-based 2D abacus arithmetic puzzle-arcade game built with HTML5 Canvas, CSS3, and Vanilla JavaScript.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23041220'/%3E%3Cpolygon points='32,8 52,32 32,56 12,32' fill='%2372e6ff' stroke='%23eefaff' stroke-width='3'/%3E%3C/svg%3E">
+  <title>CRYO ABACUS – FROZEN DIMENSION</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="js/config.js" defer></script>
+  <script src="js/physics.js" defer></script>
+  <script src="js/audio.js" defer></script>
+  <script src="js/managers.js" defer></script>
+  <script src="js/abacus.js" defer></script>
+  <script src="js/levels.js" defer></script>
+  <script src="js/renderer.js" defer></script>
+  <script src="js/ui.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <main class="viewport-stage">
+    <div id="game-container" class="game-container" role="region" aria-label="CRYO ABACUS – FROZEN DIMENSION 16:9 Viewport">
+      <canvas id="game-canvas" width="1280" height="720">
+        Your browser does not support the HTML5 Canvas element required to run CRYO ABACUS.
+      </canvas>
+
+      <!-- Main Menu Overlay -->
+      <section id="main-menu" class="menu-overlay is-active" aria-label="Main Menu">
+        <header class="menu-header">
+          <h1 class="game-title">CRYO ABACUS</h1>
+          <div class="subtitle-row">
+            <span class="subtitle-line" aria-hidden="true"></span>
+            <p class="game-subtitle">FROZEN DIMENSION</p>
+            <span class="subtitle-line" aria-hidden="true"></span>
+          </div>
+        </header>
+
+        <!-- Central space reserved for the Canvas Ancient Crystal Frost-Valve Abacus -->
+        <div class="abacus-stage-spacer" aria-hidden="true"></div>
+
+        <nav class="menu-nav" aria-label="Primary Menu Actions">
+          <button type="button" class="cryo-btn cryo-btn--primary" data-action="start">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-label">START GAME</span>
+          </button>
+          <button type="button" class="cryo-btn" data-action="level-select">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-label">LEVEL SELECT</span>
+          </button>
+          <button type="button" class="cryo-btn" data-action="settings">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-label">SETTINGS</span>
+          </button>
+          <button type="button" class="cryo-btn" data-action="how-to-play">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-label">HOW TO PLAY</span>
+          </button>
+          <button type="button" class="cryo-btn" data-action="achievements">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-label">ACHIEVEMENTS</span>
+          </button>
+          <button type="button" class="cryo-btn cryo-btn--danger" data-action="quit">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-label">QUIT</span>
+          </button>
+        </nav>
+      </section>
+
+      <!-- Level Selection Screen -->
+      <section id="level-select-screen" class="level-select-screen" aria-label="Level Selection" hidden>
+        <header class="level-select-header">
+          <button type="button" id="btn-level-back" class="cryo-btn cryo-btn--compact">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-label">BACK TO MAIN MENU</span>
+          </button>
+          <div class="level-select-heading">
+            <h2 class="level-select-title">LEVEL SELECTION</h2>
+            <p class="level-select-subtitle">FIVE TRIALS OF THE FROZEN DIMENSION</p>
+          </div>
+          <div id="level-progress-pill" class="progress-pill">UNLOCKED 1/5 • COMPLETED 0/5</div>
+        </header>
+
+        <div id="level-select-grid" class="level-select-grid" role="list"></div>
+
+        <footer class="practice-lab-bar" aria-label="Untimed Practice Lab">
+          <div class="practice-lab-info">
+            <span class="control-badge">PRACTICE LAB</span>
+            <span class="practice-lab-desc">Train without a countdown timer with arithmetic hints enabled:</span>
+          </div>
+          <div class="practice-lab-actions">
+            <button type="button" class="cryo-btn cryo-btn--compact" data-practice-focus="addition">
+              <span class="btn-glow" aria-hidden="true"></span>
+              <span class="btn-label">+ ADDITION</span>
+            </button>
+            <button type="button" class="cryo-btn cryo-btn--compact" data-practice-focus="subtraction">
+              <span class="btn-glow" aria-hidden="true"></span>
+              <span class="btn-label">&minus; SUBTRACTION</span>
+            </button>
+            <button type="button" class="cryo-btn cryo-btn--primary cryo-btn--compact" data-practice-focus="mixed">
+              <span class="btn-glow" aria-hidden="true"></span>
+              <span class="btn-label">&plusmn; MIXED LAB</span>
+            </button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- How To Play Screen -->
+      <section id="how-to-play-screen" class="how-to-play-screen" aria-label="How To Play" hidden>
+        <header class="level-select-header">
+          <button type="button" id="btn-howto-back" class="cryo-btn cryo-btn--compact">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-label">BACK TO MAIN MENU</span>
+          </button>
+          <div class="level-select-heading">
+            <h2 class="level-select-title">HOW TO PLAY</h2>
+            <p class="level-select-subtitle">CRYO ABACUS FIELD MANUAL &amp; CONTROLS</p>
+          </div>
+          <div class="progress-pill">8 CORE SYSTEMS</div>
+        </header>
+
+        <div class="howto-grid" role="list">
+          <!-- 1. Game Objective -->
+          <article class="howto-card" role="listitem">
+            <div class="howto-illus" aria-hidden="true">
+              <svg viewBox="0 0 180 64" class="howto-svg">
+                <rect x="24" y="10" width="132" height="44" rx="6" fill="none" stroke="#72e6ff" stroke-width="1.8"/>
+                <line x1="56" y1="10" x2="56" y2="54" stroke="#72e6ff" stroke-opacity="0.45" stroke-width="1.5"/>
+                <line x1="90" y1="10" x2="90" y2="54" stroke="#72e6ff" stroke-opacity="0.45" stroke-width="1.5"/>
+                <line x1="124" y1="10" x2="124" y2="54" stroke="#72e6ff" stroke-opacity="0.45" stroke-width="1.5"/>
+                <circle cx="56" cy="24" r="6" fill="#79f2be"/>
+                <circle cx="90" cy="36" r="6" fill="#72e6ff"/>
+                <circle cx="124" cy="24" r="6" fill="#79f2be"/>
+                <path d="M144 20 L150 26 L160 15" fill="none" stroke="#79f2be" stroke-width="2.4" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <h3 class="howto-card-title">1. GAME OBJECTIVE</h3>
+            <p class="howto-card-text">Calibrate every Cryo Abacus column to match its target crystal sum before the frozen ledger expires.</p>
+          </article>
+
+          <!-- 2. Crystal Beads -->
+          <article class="howto-card" role="listitem">
+            <div class="howto-illus" aria-hidden="true">
+              <svg viewBox="0 0 180 64" class="howto-svg">
+                <polygon points="30,18 42,32 30,46 18,32" fill="#72e6ff" stroke="#e8fbff" stroke-width="1.4"/>
+                <text x="30" y="36" text-anchor="middle" fill="#041220" font-size="10" font-weight="700">+1</text>
+                <polygon points="70,17 83,32 70,47 57,32" fill="#68b5ff" stroke="#e8fbff" stroke-width="1.4"/>
+                <text x="70" y="36" text-anchor="middle" fill="#041220" font-size="10" font-weight="700">+2</text>
+                <polygon points="110,16 124,32 110,48 96,32" fill="#b39cff" stroke="#f0ebff" stroke-width="1.4"/>
+                <text x="110" y="36" text-anchor="middle" fill="#041220" font-size="10" font-weight="700">+3</text>
+                <polygon points="150,14 165,32 150,50 135,32" fill="#ffd166" stroke="#fff6d6" stroke-width="1.5"/>
+                <text x="150" y="36" text-anchor="middle" fill="#1e1402" font-size="10" font-weight="700">+5</text>
+              </svg>
+            </div>
+            <h3 class="howto-card-title">2. CRYSTAL BEADS</h3>
+            <p class="howto-card-text">Switch between +1, +2, +3, and +5 beads using [Q/E], keys [1–4], mouse wheel, or the HUD palette.</p>
+          </article>
+
+          <!-- 3. Move & Launch Beads -->
+          <article class="howto-card" role="listitem">
+            <div class="howto-illus" aria-hidden="true">
+              <svg viewBox="0 0 180 64" class="howto-svg">
+                <line x1="26" y1="52" x2="154" y2="52" stroke="#72e6ff" stroke-opacity="0.5" stroke-width="2"/>
+                <rect x="74" y="45" width="32" height="10" rx="4" fill="#1b5482" stroke="#ccf7ff" stroke-width="1.5"/>
+                <line x1="90" y1="44" x2="122" y2="16" stroke="#72e6ff" stroke-dasharray="4 3" stroke-width="2"/>
+                <polygon points="126,12 116,15 123,23" fill="#ccf7ff"/>
+                <polygon points="90,30 98,38 90,46 82,38" fill="#72e6ff" stroke="#ffffff" stroke-width="1.2"/>
+              </svg>
+            </div>
+            <h3 class="howto-card-title">3. MOVE &amp; LAUNCH</h3>
+            <p class="howto-card-text">Slide the frost launcher along the lower rail, aim your trajectory vector, and fire crystal beads upward.</p>
+          </article>
+
+          <!-- 4. Angled Bumper Rebounds -->
+          <article class="howto-card" role="listitem">
+            <div class="howto-illus" aria-hidden="true">
+              <svg viewBox="0 0 180 64" class="howto-svg">
+                <line x1="32" y1="52" x2="88" y2="20" stroke="#72e6ff" stroke-width="2"/>
+                <line x1="88" y1="20" x2="146" y2="48" stroke="#79f2be" stroke-width="2" stroke-dasharray="4 3"/>
+                <polygon points="74,10 104,26 98,32 68,16" fill="#184d7a" stroke="#ccf7ff" stroke-width="1.5"/>
+                <circle cx="88" cy="20" r="4" fill="#ccf7ff"/>
+              </svg>
+            </div>
+            <h3 class="howto-card-title">4. ANGLED BUMPERS</h3>
+            <p class="howto-card-text">Bank shots off angled ice bumpers and walls to clear the deflector shield and meet each level's rebound requirement.</p>
+          </article>
+
+          <!-- 5. Column Sums -->
+          <article class="howto-card" role="listitem">
+            <div class="howto-illus" aria-hidden="true">
+              <svg viewBox="0 0 180 64" class="howto-svg">
+                <rect x="42" y="8" width="28" height="16" rx="3" fill="#0d2c4a" stroke="#72e6ff" stroke-width="1.3"/>
+                <text x="56" y="20" text-anchor="middle" fill="#ccf7ff" font-size="10" font-weight="700">T:7</text>
+                <line x1="56" y1="24" x2="56" y2="56" stroke="#72e6ff" stroke-width="2"/>
+                <circle cx="56" cy="34" r="5" fill="#ffd166"/>
+                <circle cx="56" cy="48" r="5" fill="#72e6ff"/>
+                <text x="90" y="42" fill="#79f2be" font-size="12" font-weight="700">5 + 2 = 7</text>
+              </svg>
+            </div>
+            <h3 class="howto-card-title">5. COLUMN SUMS &amp; EJECT</h3>
+            <p class="howto-card-text">Add beads to reach each column TARGET. Overshot? Click a seated bead or press [Z] / Right-Click to subtract it.</p>
+          </article>
+
+          <!-- 6. Frost Fractures -->
+          <article class="howto-card" role="listitem">
+            <div class="howto-illus" aria-hidden="true">
+              <svg viewBox="0 0 180 64" class="howto-svg">
+                <polygon points="48,48 64,18 116,18 132,48" fill="rgba(255,107,122,0.16)" stroke="#ff8e9e" stroke-width="1.6"/>
+                <polyline points="72,22 86,33 78,42 96,46" fill="none" stroke="#ff8e9e" stroke-width="2.2" stroke-linecap="round"/>
+                <polyline points="104,22 94,32 106,42" fill="none" stroke="#ff8e9e" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <h3 class="howto-card-title">6. FROST FRACTURES</h3>
+            <p class="howto-card-text">Avoid crimson frost fractures—hitting a fracture shatters the launched bead and drains ledger stability.</p>
+          </article>
+
+          <!-- 7. Ledger Countdown -->
+          <article class="howto-card" role="listitem">
+            <div class="howto-illus" aria-hidden="true">
+              <svg viewBox="0 0 180 64" class="howto-svg">
+                <rect x="28" y="16" width="124" height="22" rx="5" fill="#092036" stroke="#72e6ff" stroke-width="1.5"/>
+                <rect x="32" y="20" width="84" height="14" rx="3" fill="#72e6ff" fill-opacity="0.75"/>
+                <text x="90" y="52" text-anchor="middle" fill="#ffd166" font-size="11" font-weight="700">01:30 REMAINING</text>
+              </svg>
+            </div>
+            <h3 class="howto-card-title">7. LEDGER COUNTDOWN</h3>
+            <p class="howto-card-text">The frozen ledger counts down continuously. Finishing early awards time bonuses; 00:00 triggers a reset.</p>
+          </article>
+
+          <!-- 8. Completing a Level -->
+          <article class="howto-card" role="listitem">
+            <div class="howto-illus" aria-hidden="true">
+              <svg viewBox="0 0 180 64" class="howto-svg">
+                <rect x="26" y="14" width="34" height="36" rx="4" fill="rgba(121,242,190,0.18)" stroke="#79f2be" stroke-width="1.6"/>
+                <rect x="73" y="14" width="34" height="36" rx="4" fill="rgba(121,242,190,0.18)" stroke="#79f2be" stroke-width="1.6"/>
+                <rect x="120" y="14" width="34" height="36" rx="4" fill="rgba(121,242,190,0.18)" stroke="#79f2be" stroke-width="1.6"/>
+                <path d="M36 32 L41 37 L51 26" fill="none" stroke="#79f2be" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M83 32 L88 37 L98 26" fill="none" stroke="#79f2be" stroke-width="2.2" stroke-linecap="round"/>
+                <path d="M130 32 L135 37 L145 26" fill="none" stroke="#79f2be" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <h3 class="howto-card-title">8. LEVEL COMPLETION</h3>
+            <p class="howto-card-text">Lock all target column sums simultaneously to clear the trial, record your score, and unlock the next level.</p>
+          </article>
+        </div>
+
+        <footer class="controls-bar" aria-label="Mouse and Keyboard Controls">
+          <div class="control-group">
+            <span class="control-badge">MOUSE</span>
+            <span class="control-desc"><strong>Move</strong> Aim &bull; <strong>Left Click</strong> Launch / Eject &bull; <strong>Right Click</strong> Undo &bull; <strong>Wheel</strong> Cycle Bead</span>
+          </div>
+          <div class="control-group">
+            <span class="control-badge">KEYBOARD</span>
+            <span class="control-desc"><strong>A/D</strong> Move &bull; <strong>W/S</strong> Aim &bull; <strong>Q/E or 1–4</strong> Bead &bull; <strong>Space</strong> Launch &bull; <strong>Z</strong> Undo &bull; <strong>H</strong> Hint &bull; <strong>P/R</strong> Pause/Reset</span>
+          </div>
+        </footer>
+      </section>
+
+      <!-- Achievements Screen -->
+      <section id="achievements-screen" class="achievements-screen" aria-label="Achievements" hidden>
+        <header class="level-select-header">
+          <button type="button" id="btn-achievements-back" class="cryo-btn cryo-btn--compact">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-label">BACK TO MAIN MENU</span>
+          </button>
+          <div class="level-select-heading">
+            <h2 class="level-select-title">ACHIEVEMENTS</h2>
+            <p class="level-select-subtitle">FROZEN DIMENSION MILESTONES &amp; RECORDS</p>
+          </div>
+          <div class="achievements-header-actions">
+            <div id="achievements-count-pill" class="progress-pill">UNLOCKED 0/0</div>
+            <button type="button" id="btn-reset-progress-screen" class="cryo-btn cryo-btn--danger cryo-btn--compact">
+              <span class="btn-glow" aria-hidden="true"></span>
+              <span class="btn-label">RESET PROGRESS</span>
+            </button>
+          </div>
+        </header>
+
+        <div id="achievements-grid" class="achievements-grid" role="list"></div>
+      </section>
+
+      <!-- In-Game Controls (visible during PLAYING/PAUSED) -->
+      <div id="ingame-controls" class="ingame-controls" hidden>
+        <div class="ingame-controls-group">
+          <button type="button" id="btn-ingame-pause" class="cryo-btn cryo-btn--compact">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-label">PAUSE</span>
+          </button>
+          <button type="button" id="btn-ingame-restart" class="cryo-btn cryo-btn--compact">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-label">RESTART</span>
+          </button>
+          <button type="button" id="btn-ingame-sound" class="cryo-btn cryo-btn--compact">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-label">SOUND: ON</span>
+          </button>
+        </div>
+        <div id="ingame-bead-palette" class="ingame-bead-palette" role="group" aria-label="Crystal Bead Value Selector">
+          <button type="button" class="bead-pill bead-pill--1" data-bead-value="1" aria-pressed="true">+1</button>
+          <button type="button" class="bead-pill bead-pill--2" data-bead-value="2" aria-pressed="false">+2</button>
+          <button type="button" class="bead-pill bead-pill--3" data-bead-value="3" aria-pressed="false">+3</button>
+          <button type="button" class="bead-pill bead-pill--5" data-bead-value="5" aria-pressed="false">+5</button>
+          <button type="button" id="btn-ingame-undo" class="cryo-btn cryo-btn--compact" title="Undo / Eject last placed bead (Z)">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-label">UNDO</span>
+          </button>
+          <button type="button" id="btn-ingame-hint" class="cryo-btn cryo-btn--compact" aria-pressed="false" title="Toggle arithmetic hint (H)">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-label">HINT</span>
+          </button>
+        </div>
+        <div class="ingame-controls-group">
+          <button type="button" id="btn-ingame-levels" class="cryo-btn cryo-btn--compact">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-label">LEVEL SELECT</span>
+          </button>
+          <button type="button" id="btn-back-menu" class="cryo-btn cryo-btn--compact">
+            <span class="btn-glow" aria-hidden="true"></span>
+            <span class="btn-label">MAIN MENU</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Ledger Locked / Time Expired Overlay -->
+      <section id="ledger-locked-screen" class="state-overlay" aria-label="Ledger Locked" hidden>
+        <div class="state-card state-card--locked">
+          <p class="state-kicker state-kicker--danger">LEDGER LOCKED</p>
+          <h2 id="locked-title" class="state-title">TIME EXPIRED</h2>
+          <p id="locked-summary" class="state-summary">The frozen ledger sealed before all columns were balanced.</p>
+          <div class="state-actions">
+            <button type="button" id="btn-retry-level" class="cryo-btn cryo-btn--primary cryo-btn--compact">
+              <span class="btn-glow" aria-hidden="true"></span>
+              <span class="btn-label">RETRY LEVEL</span>
+            </button>
+            <button type="button" id="btn-locked-levels" class="cryo-btn cryo-btn--compact">
+              <span class="btn-glow" aria-hidden="true"></span>
+              <span class="btn-label">LEVEL SELECT</span>
+            </button>
+            <button type="button" id="btn-locked-menu" class="cryo-btn cryo-btn--compact">
+              <span class="btn-glow" aria-hidden="true"></span>
+              <span class="btn-label">MAIN MENU</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Complete / Victory Overlay -->
+      <section id="level-complete-screen" class="state-overlay" aria-label="Level Complete" hidden>
+        <div class="state-card">
+          <p id="complete-kicker" class="state-kicker">SECTOR CLEARED</p>
+          <h2 id="complete-title" class="state-title">CRYSTAL AWAKENING COMPLETE</h2>
+          <div id="complete-stars" class="complete-stars" aria-label="Star rating"></div>
+          <p id="complete-summary" class="state-summary">Next sector unlocked in the Frozen Dimension.</p>
+          <div id="complete-breakdown" class="complete-breakdown" aria-label="Score breakdown"></div>
+          <div class="state-actions">
+            <button type="button" id="btn-next-level" class="cryo-btn cryo-btn--primary cryo-btn--compact">
+              <span class="btn-glow" aria-hidden="true"></span>
+              <span class="btn-label">NEXT LEVEL</span>
+            </button>
+            <button type="button" id="btn-complete-retry" class="cryo-btn cryo-btn--compact">
+              <span class="btn-glow" aria-hidden="true"></span>
+              <span class="btn-label">REPLAY</span>
+            </button>
+            <button type="button" id="btn-complete-levels" class="cryo-btn cryo-btn--compact">
+              <span class="btn-glow" aria-hidden="true"></span>
+              <span class="btn-label">LEVEL SELECT</span>
+            </button>
+            <button type="button" id="btn-complete-menu" class="cryo-btn cryo-btn--compact">
+              <span class="btn-glow" aria-hidden="true"></span>
+              <span class="btn-label">MAIN MENU</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Exited / Standby Overlay -->
+      <section id="exited-screen" class="state-overlay" aria-label="Frozen Dimension Sealed" hidden>
+        <div class="state-card">
+          <p class="state-kicker">STANDBY MODE</p>
+          <h2 class="state-title">FROZEN DIMENSION SEALED</h2>
+          <p class="state-summary">Click below or press [ENTER] / [SPACE] to re-enter the Main Menu.</p>
+          <div class="state-actions">
+            <button type="button" id="btn-reenter-menu" class="cryo-btn cryo-btn--primary cryo-btn--compact">
+              <span class="btn-glow" aria-hidden="true"></span>
+              <span class="btn-label">RE-ENTER MAIN MENU</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Modal Backdrop & Dialogs -->
+      <div id="modal-backdrop" class="modal-backdrop" hidden>
+        <div id="modal-dialog" class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+          <header class="modal-header">
+            <h2 id="modal-title" class="modal-title">PANEL</h2>
+            <button type="button" id="modal-close" class="modal-close" aria-label="Close panel">&times;</button>
+          </header>
+          <div id="modal-body" class="modal-body"></div>
+        </div>
+      </div>
+
+      <!-- Achievement Toast -->
+      <div id="achievement-toast" class="achievement-toast" role="status" aria-live="polite" hidden>
+        <span class="toast-badge">ACHIEVEMENT UNLOCKED</span>
+        <span id="toast-title" class="toast-title"></span>
+      </div>
+
+      <!-- Screen-reader live region for game state & column announcements -->
+      <div id="sr-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+      <noscript>
+        <p class="noscript-notice">JavaScript is required to run CRYO ABACUS – FROZEN DIMENSION.</p>
+      </noscript>
+    </div>
+  </main>
+</body>
+</html>

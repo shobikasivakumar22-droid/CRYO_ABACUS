@@ -1,0 +1,15 @@
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor directories
+.vscode/
+.idea/
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Archive bundles
+*.zip

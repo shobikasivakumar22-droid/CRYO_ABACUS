@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRYO ABACUS – Browser Verification Suite</title>
+  <style>
+    body {
+      font-family: "Consolas", "Courier New", monospace;
+      background: #040c18;
+      color: #eef9ff;
+      margin: 0;
+      padding: 2rem;
+    }
+    h1 { color: #72e6ff; margin-top: 0; }
+    .summary {
+      padding: 0.9rem 1.2rem;
+      border-radius: 8px;
+      border: 1px solid rgba(120, 232, 255, 0.4);
+      background: rgba(8, 24, 44, 0.9);
+      margin-bottom: 1.2rem;
+      font-weight: 700;
+    }
+    .summary.pass { border-color: #79f2be; color: #79f2be; }
+    .summary.fail { border-color: #ff8e9e; color: #ff8e9e; }
+    ul { list-style: none; padding: 0; display: grid; gap: 0.5rem; }
+    li {
+      padding: 0.65rem 1rem;
+      border-radius: 6px;
+      background: rgba(10, 28, 48, 0.8);
+      border-left: 4px solid #79f2be;
+    }
+    li.fail { border-left-color: #ff8e9e; color: #ff8e9e; }
+  </style>
+  <script src="../js/config.js" defer></script>
+  <script src="../js/physics.js" defer></script>
+  <script src="../js/audio.js" defer></script>
+  <script src="../js/managers.js" defer></script>
+  <script src="../js/abacus.js" defer></script>
+  <script src="../js/levels.js" defer></script>
+</head>
+<body>
+  <h1>CRYO ABACUS – Browser Test Runner</h1>
+  <div id="summary" class="summary">Running checks...</div>
+  <ul id="results"></ul>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const resultsEl = document.getElementById('results');
+      const summaryEl = document.getElementById('summary');
+      const checks = [];
+
+      function assert(cond, msg) {
+        if (!cond) throw new Error(msg);
+      }
+
+      function test(name, fn) {
+        try {
+          fn();
+          checks.push({ name, ok: true });
+        } catch (err) {
+          checks.push({ name, ok: false, error: err.message });
+        }
+      }
+
+      const { GAME_CONFIG, GAME_STATES } = globalThis.CryoModules.Config;
+      const { Collision, Physics } = globalThis.CryoModules.Physics;
+      const { ScoreManager, TimerManager, GameStateManager } = globalThis.CryoModules.Managers;
+      const { AbacusBead, AbacusColumn, AbacusMechanism } = globalThis.CryoModules.Abacus;
+      const { LEVEL_DEFINITIONS, LevelManager, generatePracticeConfig } = globalThis.CryoModules.Levels;
+
+      test('Config defines 1280x720 virtual 16:9 viewport and 5 levels', () => {
+        assert(GAME_CONFIG.VIRTUAL_WIDTH === 1280, 'width 1280');
+        assert(GAME_CONFIG.VIRTUAL_HEIGHT === 720, 'height 720');
+        assert(LEVEL_DEFINITIONS.length === 5, '5 levels');
+      });
+
+      test('Collision & Physics utilities work in browser context', () => {
+        assert(Collision.pointInRect(50, 50, { x: 0, y: 0, width: 100, height: 100 }), 'point in rect');
+        assert(Physics.smoothMove(0, 100, 10, 0.1) > 0, 'smoothMove advances');
+      });
+
+      test('AbacusColumn arithmetic & reachability checks pass', () => {
+        const col = new AbacusColumn(0, { x: 270, trackTop: 148, trackBottom: 382, targetSum: 8 });
+        col.addBead(new AbacusBead({ value: 5 }));
+        col.addBead(new AbacusBead({ value: 3 }));
+        assert(col.isMatched === true, '5+3=8');
+        assert(col.getExpression() === '5+3', 'expression 5+3');
+      });
+
+      test('AbacusMechanism undo & hint solver work in browser', () => {
+        const mech = new AbacusMechanism({ targets: [6], beadPalette: [1, 2, 5], minRebounds: 1 });
+        const b = new AbacusBead({ value: 5, x: mech.columns[0].x - 16, y: 200, state: 'launched' });
+        b.bounces = 1;
+        mech.launchedBeads.push(b);
+        mech._checkColumnCapture(b, null);
+        assert(mech.getArithmeticHint().beadValue === 1, 'needs +1');
+        assert(mech.undoLastBead().bead.value === 5, 'undo removes +5');
+      });
+
+      test('All 5 campaign levels and Practice Lab configs are solvable', () => {
+        const lm = new LevelManager(LEVEL_DEFINITIONS);
+        for (let i = 0; i < 5; i += 1) {
+          const lvl = lm.loadLevel(i, null);
+          assert(lvl.abacus.columns.every((c) => c.isTargetReachable(lvl.abacus.beadPalette)), 'solvable');
+        }
+        const prac = generatePracticeConfig('subtraction', () => 0.4);
+        assert(prac.isPractice === true, 'practice config generated');
+      });
+
+      test('ScoreManager, TimerManager, and GameStateManager operate cleanly', () => {
+        const sm = new ScoreManager();
+        sm.add(100);
+        sm.addPenalty(25);
+        assert(sm.score === 75, 'score 75');
+        const tm = new TimerManager();
+        tm.start(90, 'countdown');
+        assert(tm.getFormatted() === '01:30', 'formatted 01:30');
+        const gsm = new GameStateManager(GAME_STATES.BOOT);
+        assert(gsm.setState(GAME_STATES.MENU), 'BOOT -> MENU');
+      });
+
+      const passed = checks.filter((c) => c.ok).length;
+      summaryEl.textContent = `${passed}/${checks.length} Browser Verification Checks Passed`;
+      summaryEl.className = `summary ${passed === checks.length ? 'pass' : 'fail'}`;
+
+      resultsEl.innerHTML = checks.map((c) => (
+        `<li class="${c.ok ? 'pass' : 'fail'}">${c.ok ? 'PASS' : 'FAIL'}: ${c.name}${c.error ? ` — ${c.error}` : ''}</li>`
+      )).join('');
+    });
+  </script>
+</body>
+</html>
